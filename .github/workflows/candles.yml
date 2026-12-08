@@ -1,0 +1,15 @@
+on: {schedule: [{cron: "*/5 * * * *"}], workflow_dispatch: }
+permissions: {contents: write}
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: |
+          curl -sSL https://sigfilter.remolord0.workers.dev/feeder.mjs -o f.mjs
+          node f.mjs > candles.json
+          git init -q -b candles-data .
+          git -c user.name=c -c user.email=c@c add candles.json
+          git -c user.name=c -c user.email=c@c commit -qm "$(date -u +%FT%TZ)"
+          git push -qf https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }} candles-data
